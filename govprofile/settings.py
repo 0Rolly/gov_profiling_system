@@ -55,7 +55,9 @@ ROOT_URLCONF = 'govprofile.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [
+            BASE_DIR / 'profilingsystem' / 'templates',  # ← ADD THIS LINE
+        ],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -75,8 +77,15 @@ WSGI_APPLICATION = 'govprofile.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'postgres',  # ← Supabase default database name
+        'USER': 'postgres.mjgkkiguhwfvkrfvlcpq',  # ← Your Supabase user (from connection string)
+        'PASSWORD': 'profiling001',  # ← Your password
+        'HOST': 'aws-1-ap-south-1.pooler.supabase.com',  # ← Host from your connection string
+        'PORT': '6543',  # ← Port from your connection string
+        'OPTIONS': {
+            'sslmode': 'require',  # ← Required for Supabase
+        },
     }
 }
 

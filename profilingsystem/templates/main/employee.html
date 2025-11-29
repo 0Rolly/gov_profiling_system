@@ -1,0 +1,369 @@
+<!-- employees/templates/employee.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Government Employee Portal - Dashboard</title>
+  <link rel="stylesheet" href="/static/css/employee.css" />
+  <!-- Font Awesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts for professional typography -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Government Header -->
+  <header class="gov-header">
+    <div class="header-content">
+      <div class="gov-logo">
+        <i class="fas fa-landmark"></i>
+        <div class="logo-text">
+          <h1>Government Employee Portal</h1>
+        </div>
+      </div>
+      <div class="user-info">
+        <i class="fas fa-user-circle"></i>
+        <span>{{ employee.full_name }}</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="profile-section">
+        <div class="profile-avatar">
+          <i class="fas fa-user-tie"></i>
+        </div>
+        <div class="profile-info">
+          <h3>{{ employee.full_name }}</h3>
+          <p class="employee-id">{{ employee.employee_id }}</p>
+          <p class="department">{{ employee.department.name }}</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li>
+            <a href="#" class="nav-link active" data-section="dashboard">
+              <i class="fas fa-tachometer-alt"></i>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-link" data-section="clockinout">
+              <i class="fas fa-fingerprint"></i>
+              <span>Biometric Attendance</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-link" data-section="attendance">
+              <i class="fas fa-clipboard-list"></i>
+              <span>Attendance Records</span>
+            </a>
+          </li>
+          <li class="nav-divider"></li>
+          <li>
+            <a href="{% url 'logout' %}" class="nav-link logout-link">
+              <i class="fas fa-sign-out-alt"></i>
+              <span>Logout</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Dashboard Section -->
+      <section id="dashboard" class="content-section active">
+        <div class="section-header">
+          <h1>Employee Dashboard</h1>
+          <div class="current-date">{{ current_date }}</div>
+        </div>
+
+        <div class="greeting-card">
+          <div class="greeting-content">
+            <h2>{{ time_greeting }}, {{ employee.full_name }}!</h2>
+            <p>Welcome to the Government Employee Portal. Here's your daily summary.</p>
+          </div>
+          <div class="greeting-icon">
+            <i class="fas fa-handshake"></i>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card primary">
+            <div class="stat-icon">
+              <i class="fas fa-user-tie"></i>
+            </div>
+            <div class="stat-content">
+              <h3>Employee Profile</h3>
+              <div class="stat-value">{{ employee.position }}</div>
+              <p>{{ employee.department.name }}</p>
+            </div>
+          </div>
+
+          <div class="stat-card success">
+            <div class="stat-icon">
+              <i class="fas fa-calendar-check"></i>
+            </div>
+            <div class="stat-content">
+              <h3>Today's Status</h3>
+              {% if today_logs %}
+                {% for log in today_logs %}
+                  <div class="stat-value status-{{ log.action_type|lower }}">
+                    <i class="fas fa-{% if log.action_type == 'IN' %}sign-in-alt{% else %}sign-out-alt{% endif %}"></i>
+                    {{ log.get_action_type_display }}
+                  </div>
+                  <p>at {{ log.timestamp|date:"H:i:s" }}</p>
+                {% endfor %}
+              {% else %}
+                <div class="stat-value status-pending">
+                  <i class="fas fa-clock"></i>
+                  Not Clocked In
+                </div>
+                <p>Awaiting attendance</p>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="stat-card info">
+            <div class="stat-icon">
+              <i class="fas fa-database"></i>
+            </div>
+            <div class="stat-content">
+              <h3>Monthly Records</h3>
+              <div class="stat-value">{{ monthly_attendance }}</div>
+              <p>Attendance entries this month</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+          <h3>Quick Actions</h3>
+          <div class="action-buttons">
+            <a href="#" class="action-btn primary" data-section="clockinout">
+              <i class="fas fa-fingerprint"></i>
+              <span>Mark Attendance</span>
+            </a>
+            <a href="#" class="action-btn secondary" data-section="attendance">
+              <i class="fas fa-history"></i>
+              <span>View Records</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Clock In/Out Section -->
+      <section id="clockinout" class="content-section">
+        <div class="section-header">
+          <h1><i class="fas fa-fingerprint"></i> Biometric Attendance System</h1>
+          <div class="current-time" id="current-time"></div>
+        </div>
+
+        <div class="attendance-panel">
+          <div class="panel-header">
+            <h3>Fingerprint Verification Required</h3>
+            <p>Please verify your identity to proceed with attendance marking</p>
+          </div>
+
+          <div class="verification-section">
+            <div class="employee-badge">
+              <div class="badge-icon">
+                <i class="fas fa-id-card"></i>
+              </div>
+              <div class="badge-info">
+                <h4>Employee Identification</h4>
+                <p><strong>ID:</strong> {{ employee.employee_id }}</p>
+                <p><strong>Name:</strong> {{ employee.full_name }}</p>
+                <p><strong>Department:</strong> {{ employee.department.name }}</p>
+              </div>
+            </div>
+
+            <div class="fingerprint-scanner">
+              <div class="scanner-icon" id="scanner-icon">
+                <i class="fas fa-fingerprint"></i>
+              </div>
+              <button id="scan-fingerprint-btn" class="gov-button primary large">
+                <i class="fas fa-hand-point-up"></i>
+                Initiate Fingerprint Scan
+              </button>
+              <div id="fingerprint-status" class="status-message"></div>
+            </div>
+
+            <div id="clock-controls" class="clock-controls">
+              <div class="control-buttons">
+                <button id="clock-in-btn" class="gov-button success large" data-url="{% url 'clock_in_out' %}">
+                  <i class="fas fa-sign-in-alt"></i>
+                  Clock In - Start Work
+                </button>
+                <button id="clock-out-btn" class="gov-button warning large" data-url="{% url 'clock_in_out' %}">
+                  <i class="fas fa-sign-out-alt"></i>
+                  Clock Out - End Work
+                </button>
+              </div>
+              <p class="instruction">Select the appropriate action after successful verification</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Attendance History Section -->
+      <section id="attendance" class="content-section {% if active_section == 'attendance' %}active{% endif %}">
+        <div class="section-header">
+          <h1><i class="fas fa-clipboard-list"></i> Attendance Records</h1>
+          <p>View and monitor your attendance history</p>
+        </div>
+
+        <div class="records-panel">
+          <div class="filter-section">
+            <h3>View Records for Specific Date</h3>
+            <form method="GET" action="{% url 'attendance_history' %}" class="filter-form" id="attendance-filter">
+              <div class="form-group">
+                <label for="selected_date"><i class="fas fa-calendar-day"></i> Select Date</label>
+                <input type="date" id="selected_date" name="selected_date" value="{{ selected_date }}" class="gov-input">
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="gov-button primary">
+                  <i class="fas fa-search"></i>
+                  View Records
+                </button>
+                <button type="button" id="view-today-btn" class="gov-button secondary">
+                  <i class="fas fa-calendar-check"></i>
+                  Today
+                </button>
+                <button type="button" id="view-all-btn" class="gov-button info">
+                  <i class="fas fa-list"></i>
+                  View All
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="records-summary">
+            {% if selected_date %}
+              <div class="summary-card">
+                <h4>Records for {{ selected_date|date:"F d, Y" }}</h4>
+                <p>Showing attendance data for the selected date</p>
+              </div>
+            {% elif not selected_date %}
+              <div class="summary-card">
+                <h4>All Attendance Records</h4>
+                <p>Showing all your attendance history</p>
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- FIXED TABLE CONTAINER - NO DUPLICATES -->
+          <div class="records-table-container" id="attendance-table-container">
+            <div class="table-responsive">
+              <table class="gov-table" id="attendance-table">
+                <thead>
+                  <tr>
+                    <th><i class="fas fa-calendar"></i> Date</th>
+                    <th><i class="fas fa-sign-in-alt"></i> Time In</th>
+                    <th><i class="fas fa-sign-out-alt"></i> Time Out</th>
+                    <th><i class="fas fa-clock"></i> Hours</th>
+                    <th><i class="fas fa-check-circle"></i> Status</th>
+                  </tr>
+                </thead>
+                <tbody id="attendance-table-body">
+                  {% for date_group in date_groups %}
+                    <tr>
+                      <td class="date-cell">
+                        <strong>{{ date_group.date|date:"M d, Y" }}</strong>
+                      </td>
+                      <td class="time-cell">
+                        <div class="time-entries">
+                          {% for time_in in date_group.time_ins %}
+                            <div class="time-entry time-in">
+                              <i class="fas fa-sign-in-alt"></i>
+                              {{ time_in|time:"H:i" }}
+                            </div>
+                          {% empty %}
+                            <span class="no-entry">-</span>
+                          {% endfor %}
+                        </div>
+                      </td>
+                      <td class="time-cell">
+                        <div class="time-entries">
+                          {% for time_out in date_group.time_outs %}
+                            <div class="time-entry time-out">
+                              <i class="fas fa-sign-out-alt"></i>
+                              {{ time_out|time:"H:i" }}
+                            </div>
+                          {% empty %}
+                            <span class="no-entry">-</span>
+                          {% endfor %}
+                        </div>
+                      </td>
+                      <td class="hours-cell">
+                        {% if date_group.time_ins and date_group.time_outs %}
+                          <span class="hours-worked">8.0h</span>
+                        {% else %}
+                          <span class="no-entry">-</span>
+                        {% endif %}
+                      </td>
+                      <td class="status-cell">
+                        {% if date_group.time_ins and date_group.time_outs %}
+                          <span class="status-badge complete">
+                            <i class="fas fa-check"></i>
+                            Complete
+                          </span>
+                        {% elif date_group.time_ins %}
+                          <span class="status-badge pending">
+                            <i class="fas fa-clock"></i>
+                            Clocked In
+                          </span>
+                        {% else %}
+                          <span class="status-badge missing">
+                            <i class="fas fa-times"></i>
+                            No Record
+                          </span>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% empty %}
+                    <tr>
+                      <td colspan="5" class="no-records">
+                        <i class="fas fa-inbox"></i>
+                        {% if selected_date %}
+                          No attendance records found for {{ selected_date|date:"F d, Y" }}.
+                        {% else %}
+                          No attendance records found.
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Government Footer -->
+  <footer class="gov-footer">
+    <div class="footer-content">
+      <div class="footer-section">
+        <h4>Government Employee Portal</h4>
+        <p>Secure • Reliable • Efficient</p>
+      </div>
+      <div class="footer-section">
+        <p>&copy; 2025 Cebu Technological University - BSIT 3-2. All rights reserved.</p>
+        <p class="footer-links">
+          <a href="#"><i class="fas fa-shield-alt"></i> Privacy Policy</a>
+          <a href="#"><i class="fas fa-file-contract"></i> Terms of Service</a>
+          <a href="#"><i class="fas fa-headset"></i> Support</a>
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/js/employee.js"></script>
+</body>
+</html>
